@@ -227,33 +227,6 @@ jarray HostNewArray(JNIEnv* env, jsize length) {
 #define JNI_IDX(name) (offsetof(struct JNINativeInterface, name) / sizeof(void*))
 #define JNI_VM_IDX(name) (offsetof(struct JNIInvokeInterface, name) / sizeof(void*))
 
-// The entry points whose null answer is an ordinary Java value and not a
-// failure. The indices are the dispatch table's own arithmetic, taken at the
-// object-returning member of each family: Call<Object>Method and its two
-// argument forms, the same for the nonvirtual and static families, an object
-// field, a static object field, and an element of an object array. A map that
-// had no previous value for a key, an accessor with nothing set yet and a
-// token that has not been issued all answer null, and none of them is wrong.
-constexpr bool NullIsAJavaValue(std::size_t index) {
-    switch (index) {
-    case 34:   // CallObjectMethod
-    case 35:   // CallObjectMethodV
-    case 36:   // CallObjectMethodA
-    case 64:   // CallNonvirtualObjectMethod
-    case 65:   // CallNonvirtualObjectMethodV
-    case 66:   // CallNonvirtualObjectMethodA
-    case 95:   // GetObjectField
-    case 114:  // CallStaticObjectMethod
-    case 115:  // CallStaticObjectMethodV
-    case 116:  // CallStaticObjectMethodA
-    case 145:  // GetStaticObjectField
-    case 173:  // GetObjectArrayElement
-        return true;
-    default:
-        return false;
-    }
-}
-
 std::string BinaryName(const std::string& descriptor) {
     std::string name = descriptor;
     if (!name.empty() && name[0] == 'L' && name.back() == ';') {
@@ -807,6 +780,33 @@ struct JniBridge::Impl {
         local_refs.push_back(handle);
         local_ref_count.fetch_add(1, std::memory_order_relaxed);
         local_ref_history.store(local_refs.size(), std::memory_order_relaxed);
+    }
+
+    // The entry points whose null answer is an ordinary Java value and not a
+    // failure. The indices are the dispatch table's own arithmetic, taken at the
+    // object-returning member of each family: Call<Object>Method and its two
+    // argument forms, the same for the nonvirtual and static families, an object
+    // field, a static object field, and an element of an object array. A map that
+    // had no previous value for a key, an accessor with nothing set yet and a
+    // token that has not been issued all answer null, and none of them is wrong.
+    static constexpr bool NullIsAJavaValue(std::size_t index) {
+        switch (index) {
+        case 34:   // CallObjectMethod
+        case 35:   // CallObjectMethodV
+        case 36:   // CallObjectMethodA
+        case 64:   // CallNonvirtualObjectMethod
+        case 65:   // CallNonvirtualObjectMethodV
+        case 66:   // CallNonvirtualObjectMethodA
+        case 95:   // GetObjectField
+        case 114:  // CallStaticObjectMethod
+        case 115:  // CallStaticObjectMethodV
+        case 116:  // CallStaticObjectMethodA
+        case 145:  // GetStaticObjectField
+        case 173:  // GetObjectArrayElement
+            return true;
+        default:
+            return false;
+        }
     }
 
     // `own_local` says whether the caller obtained `object` from a JNI call it
